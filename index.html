@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Egale — Bot Management System</title>
+<style>
+  :root{
+    --bg:#0f1724; --card:#0b1220; --muted:#9aa4b2; --accent:#4f46e5; --glass: rgba(255,255,255,0.04);
+    --success:#16a34a; --danger:#ef4444;
+    --radius:18px;
+    font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%; margin:0; background:
+    radial-gradient(1200px 600px at 10% 10%, rgba(79,70,229,0.12), transparent 8%),
+    radial-gradient(900px 400px at 90% 90%, rgba(59,130,246,0.06), transparent 6%),
+    var(--bg);
+    color:#e6eef8;
+  }
+
+  /* layout */
+  .wrap{min-height:100vh; display:flex; align-items:center; justify-content:center; padding:28px;}
+  .card{
+    width:100%; max-width:1100px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:var(--radius); backdrop-filter: blur(6px); box-shadow: 0 10px 40px rgba(2,6,23,0.6);
+    overflow:hidden; display:grid; grid-template-columns:420px 1fr;
+  }
+
+  /* left panel (login) */
+  .left{
+    padding:36px; background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(17,24,39,0.02));
+    border-right:1px solid rgba(255,255,255,0.03);
+  }
+  .brand{display:flex; gap:12px; align-items:center; margin-bottom:18px}
+  .logo{
+    width:48px; height:48px; border-radius:12px; display:grid; place-items:center;
+    background:linear-gradient(135deg,var(--accent), #2dd4bf); box-shadow:0 6px 18px rgba(79,70,229,0.18);
+    font-weight:700; color:#fff;
+  }
+  h1{margin:0; font-size:20px}
+  p.lead{margin:6px 0 20px; color:var(--muted); font-size:13px}
+
+  form{display:flex; flex-direction:column; gap:12px}
+  label{font-size:13px; color:var(--muted); margin-bottom:6px}
+  .input{
+    background:var(--glass); border:1px solid rgba(255,255,255,0.03); padding:12px 14px; border-radius:12px;
+    outline: none; color: #e6eef8; font-size:15px;
+    transition: box-shadow .18s, transform .12s;
+  }
+  .input:focus{box-shadow: 0 6px 20px rgba(79,70,229,0.14); transform: translateY(-2px); border-color: rgba(79,70,229,0.35)}
+
+  /* outlined, animated button */
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:10px;
+    padding:10px 14px; border-radius:12px; font-weight:600; cursor:pointer; user-select:none;
+    background:transparent; border:2px solid rgba(255,255,255,0.06); color: #e6eef8;
+    transition: transform .12s, box-shadow .12s, border-color .12s;
+    position:relative; overflow:hidden;
+  }
+  .btn:active{transform:translateY(2px) scale(.998)}
+  .btn-outline-accent{border-color:linear-gradient(90deg,var(--accent),#06b6d4); box-shadow: 0 8px 28px rgba(79,70,229,0.08)}
+  .btn-animated::after{
+    content:""; position:absolute; inset:0; background: linear-gradient(90deg, transparent, rgba(79,70,229,0.06), transparent);
+    transform: translateX(-105%); transition: transform .9s cubic-bezier(.2,.9,.2,1);
+  }
+  .btn-animated:hover::after{transform: translateX(105%)}
+
+  .muted-row{display:flex; justify-content:space-between; align-items:center; color:var(--muted); font-size:13px; margin-top:6px}
+  .linkish{color: #cbd5e1; text-decoration:none; font-weight:600; font-size:13px}
+  .small{font-size:13px; color:var(--muted)}
+
+  /* right panel (splash / dashboard preview) */
+  .right{
+    padding:28px; display:flex; flex-direction:column; gap:18px; min-height:360px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.00));
+  }
+  .hero{
+    display:flex; gap:18px; align-items:center; justify-content:space-between;
+  }
+  .hero-left{flex:1}
+  .h-title{font-size:18px; margin:0}
+  .h-sub{color:var(--muted); margin-top:6px; font-size:13px}
+  .cards{display:grid; gap:14px; grid-template-columns:repeat(auto-fit, minmax(160px,1fr)); margin-top:8px}
+  .stat{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:14px; padding:14px; min-height:84px;
+    display:flex; flex-direction:column; gap:6px; justify-content:center;
+    border:1px solid rgba(255,255,255,0.02);
+  }
+  .stat .n{font-weight:700; font-size:20px}
+  .stat .l{color:var(--muted); font-size:13px}
+
+  /* small dashboard area (hidden until login) */
+  .dashboard{display:none; height:100%; width:100%;}
+  .app{
+    display:flex; height:100%;
+  }
+  .sidebar{
+    width:220px; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent);
+    border-right:1px solid rgba(255,255,255,0.03); padding:18px; display:flex; flex-direction:column; gap:12px;
+  }
+  .sidebar .item{padding:10px 12px; border-radius:10px; cursor:pointer; font-weight:600; color:var(--muted)}
+  .sidebar .item.active{background:linear-gradient(90deg, rgba(79,70,229,0.12), rgba(6,182,212,0.04)); color:white; box-shadow: 0 8px 20px rgba(79,70,229,0.06)}
+
+  .mainpane{flex:1; padding:18px; overflow:auto}
+  .bot-card{background:var(--card); padding:14px; border-radius:12px; border:1px solid rgba(255,255,255,0.02)}
+
+  /* tiny helpers */
+  .row{display:flex; gap:12px; align-items:center}
+  .ghost{opacity:.8; color:var(--muted)}
+  .chip{padding:6px 10px; border-radius:999px; font-size:13px; background: rgba(255,255,255,0.02); border:1px solid rgba(255,255,255,0.03)}
+
+  /* progress overlay */
+  .progress{
+    position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:rgba(2,6,23,0.5); z-index:9999;
+  }
+  .progress .box{background:#071025; padding:22px 26px; border-radius:12px; text-align:center; border:1px solid rgba(255,255,255,0.03)}
+  .progress .bar{height:6px; width:260px; background:rgba(255,255,255,0.04); border-radius:6px; overflow:hidden; margin-top:12px}
+  .progress .fill{height:100%; width:0%; background:linear-gradient(90deg,var(--accent), #06b6d4); transition: width 0.6s linear}
+
+  /* responsive */
+  @media (max-width:900px){
+    .card{grid-template-columns: 1fr; max-width:880px}
+    .left{order:2}
+    .right{order:1}
+    .sidebar{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card" role="main" aria-labelledby="signin-title">
+    <div class="left" id="auth-panel">
+      <div class="brand">
+        <div class="logo">E</div>
+        <div>
+          <div style="font-weight:700">Egale</div>
+          <div style="color:var(--muted); font-size:13px">Bot Management System</div>
+        </div>
+      </div>
+
+      <h1 id="signin-title">Welcome Back</h1>
+      <p class="lead">Sign in to continue to your dashboard</p>
+
+      <form id="loginForm" autocomplete="off" onsubmit="return false;">
+        <div>
+          <label for="username">Username</label>
+          <input id="username" class="input" placeholder="your@username" required />
+        </div>
+
+        <div>
+          <label for="password">Password</label>
+          <div style="display:flex; gap:8px; align-items:center">
+            <input id="password" type="password" class="input" placeholder="••••••••" required />
+            <button id="showPwd" type="button" class="btn" style="padding:8px;border-radius:10px">Show</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:4px; align-items:center">
+          <button id="signInBtn" class="btn btn-animated" style="flex:1">Sign In</button>
+          <button id="signupBtn" class="btn btn-animated" style="width:140px">Create account</button>
+        </div>
+
+        <div class="muted-row">
+          <div class="small">Secure sign-in • Client-side demo</div>
+          <a href="#" id="forgot" class="linkish">Forgot?</a>
+        </div>
+      </form>
+
+      <div style="margin-top:18px; color:var(--muted); font-size:13px">
+        Tip: this is a front-end prototype. For production connect to a secure backend and never store raw passwords on client.
+      </div>
+    </div>
+
+    <div class="right" aria-hidden="false">
+      <div class="hero">
+        <div class="hero-left">
+          <h2 class="h-title">Signing You In</h2>
+          <div class="h-sub">Please wait while we authenticate your credentials...</div>
+        </div>
+        <div class="chip">0%</div>
+      </div>
+
+      <div class="cards" aria-hidden="true">
+        <div class="stat">
+          <div class="n" id="botsCount">—</div>
+          <div class="l">Bots</div>
+        </div>
+        <div class="stat">
+          <div class="n" id="activeCount">—</div>
+          <div class="l">Active</div>
+        </div>
+        <div class="stat">
+          <div class="n" id="requestsCount">—</div>
+          <div class="l">Requests / hr</div>
+        </div>
+      </div>
+
+      <div style="margin-top:auto">
+        <div class="small ghost">Design inspired login/dashboard prototype — quick demo.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- progress overlay -->
+<div class="progress" id="progress">
+  <div class="box">
+    <div style="font-weight:700">Signing You In</div>
+    <div style="margin-top:6px; color:var(--muted); font-size:13px">Please wait while we authenticate your credentials...</div>
+    <div class="bar" style="margin-top:14px"><div class="fill" id="fill"></div></div>
+  </div>
+</div>
+
+<!-- dashboard (hidden until logged in) -->
+<div id="dashboardShell" style="display:none; position:fixed; inset:30px; z-index:999; border-radius:14px; overflow:hidden;">
+  <div class="card" style="height:calc(100% - 0px); max-width:none; grid-template-columns:220px 1fr;">
+    <div class="sidebar" role="navigation">
+      <div style="display:flex; gap:10px; align-items:center; margin-bottom:6px">
+        <div class="logo" style="width:40px;height:40px;border-radius:10px">E</div>
+        <div>
+          <div style="font-weight:800">Egale</div>
+          <div class="ghost small" id="userLabel">—</div>
+        </div>
+      </div>
+      <div class="item active" data-tab="overview">Overview</div>
+      <div class="item" data-tab="bots">My Bots</div>
+      <div class="item" data-tab="settings">Settings</div>
+      <div style="flex:1"></div>
+      <div class="item" id="logoutBtn">Sign out</div>
+    </div>
+    <div class="mainpane" id="mainpane">
+      <div id="overview" class="pane">
+        <h2 style="margin-top:0">Overview</h2>
+        <div style="display:flex; gap:12px; flex-wrap:wrap">
+          <div class="bot-card" style="flex:1; min-width:240px">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+              <div><div style="font-weight:700">Total Bots</div><div class="ghost small" id="dashBots">0</div></div>
+              <div><div style="font-weight:700" id="dashActive">0</div><div class="ghost small">Active</div></div>
+            </div>
+          </div>
+
+          <div class="bot-card" style="flex:2; min-width:240px">
+            <div style="display:flex; justify-content:space-between; align-items:center">
+              <div>
+                <div style="font-weight:700">Recent Activity</div>
+                <div class="ghost small" id="activityLog">No activity yet</div>
+              </div>
+              <div><button class="btn" id="newBotBtn">+ New Bot</button></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bots" class="pane" style="display:none">
+        <h2>My Bots</h2>
+        <div id="botsList" style="display:grid; gap:10px; margin-top:12px"></div>
+      </div>
+
+      <div id="settings" class="pane" style="display:none">
+        <h2>Settings</h2>
+        <div style="margin-top:8px" class="small ghost">Client-side demo only.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  // --- simple client-side account system (for demo only) ---
+  const $ = id => document.getElementById(id);
+  const signInBtn = $('signInBtn'), signupBtn = $('signupBtn'), showPwd = $('showPwd');
+  const progress = $('progress'), fill = $('fill');
+
+  function getUsers(){
+    try{ return JSON.parse(localStorage.getItem('egale_users')||'{}') } catch(e){return {}}
+  }
+  function saveUsers(u){ localStorage.setItem('egale_users', JSON.stringify(u)); }
+
+  // quick initial demo user
+  const users = getUsers();
+  if(!users['demo@egale']){ users['demo@egale'] = {pwd: 'demo1234', bots: 3, active:2, log: ['Demo account created']}; saveUsers(users); }
+
+  // show password toggle
+  showPwd.addEventListener('click', ()=> {
+    const p = $('password');
+    p.type = p.type === 'password' ? 'text' : 'password';
+    showPwd.textContent = p.type === 'password' ? 'Show' : 'Hide';
+  });
+
+  // Create account flow (modal-style using prompt for simplicity)
+  signupBtn.addEventListener('click', (e)=> {
+    e.preventDefault();
+    const username = prompt('Choose username (email-like):');
+    if(!username) return;
+    const pwd = prompt('Choose password (min 6 chars):');
+    if(!pwd || pwd.length < 4){ alert('Password too short'); return; }
+    const u = getUsers();
+    if(u[username]){ alert('User exists — please login'); return; }
+    u[username] = {pwd: pwd, bots: 0, active:0, log: ['Account created: ' + new Date().toLocaleString()]};
+    saveUsers(u);
+    alert('Account created — please sign in now.');
+    $('username').value = username;
+  });
+
+  // Sign in behavior with progress overlay animation
+  signInBtn.addEventListener('click', async (ev)=>{
+    ev.preventDefault();
+    const username = $('username').value.trim(), pwd = $('password').value;
+    if(!username || !pwd){ alert('Enter username and password'); return; }
+    progress.style.display = 'flex';
+    fill.style.width = '0%';
+    // animate pseudo-auth (client-side)
+    for(let i=0;i<=100;i+=10){
+      await new Promise(r => setTimeout(r, 120 + Math.random()*80));
+      fill.style.width = i + '%';
+      // update small progress chip if present
+      const chip = document.querySelector('.chip');
+      if(chip) chip.textContent = i + '%';
+    }
+
+    const u = getUsers();
+    if(u[username] && u[username].pwd === pwd){
+      // success
+      setTimeout(()=> {
+        progress.style.display = 'none';
+        openDashboard(username, u[username]);
+      }, 250);
+    } else {
+      // failed
+      setTimeout(()=> {
+        progress.style.display = 'none';
+        alert('Login failed — invalid username or password.');
+      }, 220);
+    }
+  });
+
+  // Dashboard functions
+  function openDashboard(username, meta){
+    // populate counts
+    document.querySelector('.wrap').style.display = 'none';
+    const shell = $('dashboardShell'); shell.style.display = 'block';
+    $('userLabel').textContent = username;
+    $('dashBots').textContent = meta.bots || 0;
+    $('dashActive').textContent = meta.active || 0;
+    $('botsCount').textContent = meta.bots || 0;
+    $('activeCount').textContent = meta.active || 0;
+    $('requestsCount').textContent = Math.floor(Math.random()*300);
+    $('botsList').innerHTML = '';
+    for(let i=1;i<= (meta.bots||0); i++){
+      const div = document.createElement('div'); div.className='bot-card';
+      div.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center"><div><strong>Bot #' + i + '</strong><div class="ghost small">Status: Online</div></div><div><button class="btn" data-bot="'+i+'">Manage</button></div></div>';
+      $('botsList').appendChild(div);
+    }
+    if((meta.bots||0)===0) $('botsList').innerHTML = '<div class="ghost small">No bots yet. Create one.</div>';
+
+    // activity log
+    $('activityLog').textContent = (meta.log||[]).slice(-3).join(' • ');
+
+    // wire nav
+    document.querySelectorAll('.sidebar .item').forEach(it=>{
+      it.addEventListener('click', ()=>{
+        document.querySelectorAll('.sidebar .item').forEach(x=>x.classList.remove('active'));
+        it.classList.add('active');
+        const tab = it.dataset.tab;
+        document.querySelectorAll('.pane').forEach(p=>p.style.display='none');
+        document.getElementById(tab).style.display = 'block';
+      });
+    });
+
+    // new bot button
+    $('newBotBtn').addEventListener('click', ()=> {
+      const name = prompt('Bot name (simple):');
+      if(!name) return;
+      const all = getUsers();
+      all[username].bots = (all[username].bots||0) + 1;
+      all[username].log = (all[username].log||[]).concat(['Created bot: '+name+ ' @ ' + new Date().toLocaleTimeString()]);
+      saveUsers(all);
+      openDashboard(username, all[username]); // refresh
+      alert('Bot "'+name+'" created (demo).');
+    });
+
+    // logout
+    $('logoutBtn').addEventListener('click', ()=> {
+      shell.style.display='none';
+      document.querySelector('.wrap').style.display = 'flex';
+      $('username').value=''; $('password').value='';
+    });
+  }
+
+  // small accessibility: submit on Enter from password field
+  $('password').addEventListener('keydown', (e)=> { if(e.key==='Enter') signInBtn.click(); });
+  $('username').addEventListener('keydown', (e)=> { if(e.key==='Enter') $('password').focus(); });
+
+  // show demo values
+  document.addEventListener('DOMContentLoaded', ()=>{
+    document.querySelector('.chip').textContent = '0%';
+    // populate right-side stats from demo account if present
+    const u = getUsers();
+    const d = u['demo@egale'] || {bots:3, active:2};
+    $('botsCount').textContent = d.bots;
+    $('activeCount').textContent = d.active;
+    $('requestsCount').textContent = 78;
+  });
+</script>
+</body>
+</html>
